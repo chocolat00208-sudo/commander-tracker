@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Commander Tracker</title>
+<style>
+:root{--bg:#0b1220;--panel:#141f31;--panel2:#1b2940;--line:#2b3b55;--txt:#eef4ff;--muted:#9eacc2;--gold:#e8bd65;--green:#70d6a3;--red:#ff8d8d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#101b2d 55%,#0b1220);color:var(--txt);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+.wrap{max-width:1000px;margin:auto;padding:18px 0 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.brand{font-size:12px;letter-spacing:.18em;color:var(--gold);font-weight:800}.title{font-size:26px;font-weight:850;margin:2px 0}.sub{color:var(--muted);font-size:12px}
+nav{display:flex;gap:7px;overflow:auto;margin:16px 0 18px;padding-bottom:3px}nav button{white-space:nowrap}
+button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:11px;padding:10px 13px;font-weight:700;cursor:pointer}
+button.primary{background:var(--gold);border-color:var(--gold);color:#1c2430}button.active{border-color:var(--gold);color:var(--gold);background:#302b25}
+.panel{background:rgba(20,31,49,.94);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 10px 30px #0002}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:var(--panel2);padding:13px;border-radius:13px}.stat small{display:block;color:var(--muted)}.stat strong{font-size:27px}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 9px;color:var(--gold)}
+label{display:block;color:var(--muted);font-size:12px;margin:9px 0 5px}input,select,textarea{width:100%;background:#0d1727;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;min-width:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}td.num,th.num{text-align:right}
+.scroll{overflow:auto}.empty{color:var(--muted);padding:16px 0;text-align:center}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;color:var(--muted);font-size:11px}
+.player{border:1px solid var(--line);border-radius:12px;padding:11px;margin:9px 0}.player-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.small{font-size:12px;color:var(--muted)}.danger{color:var(--red)}.gold{color:var(--gold)}.hidden{display:none!important}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}.content-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.title{font-size:31px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">COMMANDER TRACKER</div><div class="title">統率者戦 管理アプリ</div><div class="sub">対戦記録・勝率ランキング</div></div><div class="actions" style="margin:0"><button id="exportData">バックアップ保存</button><button id="importButton">復元</button><input id="importFile" type="file" accept="application/json,.json" class="hidden"></div></header>
+<nav id="tabs"><button class="active" data-tab="dashboard">ダッシュボード</button><button data-tab="record">対戦を記録</button><button data-tab="history">対戦履歴</button><button data-tab="players">対戦者・統率者</button></nav>
+<section id="dashboard" class="tab">
+<div class="grid" id="stats"></div>
+<div class="content-grid">
+<div class="panel"><h2>対戦者ランキング</h2><div class="scroll" id="playerRank"></div></div>
+<div class="panel"><h2>統率者ランキング</h2><div class="scroll" id="commanderRank"></div></div>
+</div>
+<p class="small">※ 勝率＝1位回数 ÷ 対戦回数。4人対戦を基準に集計します。</p>
+</section>
+<section id="record" class="tab hidden">
+<div class="panel"><h2>新しい対戦を記録</h2><label>対戦日</label><input type="date" id="matchDate">
+<div id="slots"></div><div class="actions"><button class="primary" id="saveMatch">対戦結果を保存</button><button id="clearForm">入力をクリア</button></div>
+<p class="small">4人それぞれの対戦者名・使用統率者・順位を入力してください。順位は重複できません。</p></div>
+</section>
+<section id="history" class="tab hidden"><div class="panel"><h2>対戦履歴</h2><div id="historyList"></div></div></section>
+<section id="players" class="tab hidden">
+<div class="content-grid">
+<div class="panel"><h2>対戦者を登録</h2><label>対戦者名</label><input id="newPlayer" placeholder="例：プレイヤーA"><div class="actions"><button class="primary" id="addPlayer">対戦者を追加</button></div><div id="playerList"></div></div>
+<div class="panel"><h2>統率者を登録</h2><label>統率者名</label><input id="newCommander" placeholder="例：グリッサ"><div class="actions"><button class="primary" id="addCommander">統率者を追加</button></div><div id="commanderList"></div></div>
+</div>
+</section>
+<footer class="small" style="text-align:center;padding:18px 0">データはこの端末のブラウザ内に保存されます。定期的に「バックアップ保存」を行ってください。別端末・別ブラウザとは自動同期されません。<div id="storageStatus" style="margin-top:6px"></div></footer>
+</main>
+<script>
+const KEY='commander-tracker-v1';
+const DB_NAME='CommanderTrackerDB', STORE='appdata';
+let data={players:[],commanders:[],matches:[]};
+let db=null, editId=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function validData(x){return x&&Array.isArray(x.players)&&Array.isArray(x.commanders)&&Array.isArray(x.matches)&&x.matches.every(m=>m&&Array.isArray(m.entries));}
+function openDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(new Error('IndexedDB非対応'));let req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('DBを開けません'))})}
+function readDB(){return new Promise((resolve,reject)=>{let tx=db.transaction(STORE,'readonly'),r=tx.objectStore(STORE).get(KEY);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}
+function writeDB(value){return new Promise((resolve,reject)=>{let tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
+async function save(){let value=JSON.stringify(data);try{localStorage.setItem(KEY,value)}catch(e){}try{if(db)await writeDB(data);$('storageStatus').textContent='保存済み ✓';}catch(e){$('storageStatus').textContent='保存先に問題があります。バックアップを保存してください。'}render()}
+async function initStorage(){let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}try{db=await openDB();let stored=await readDB();if(validData(stored))data=stored;else if(validData(local)){data=local;await writeDB(data)}$('storageStatus').textContent='自動保存 有効（IndexedDB）';}catch(e){if(validData(local))data=local;$('storageStatus').textContent='簡易保存モードです。バックアップ保存をこまめに行ってください。'}clearForm();render()}
+$('exportData').onclick=()=>{let blob=new Blob([JSON.stringify({format:'commander-tracker-backup',version:1,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='commander-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('importButton').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text()),v=x.data||x;if(!validData(v))throw new Error('形式が違います');if(!confirm('現在の記録をバックアップの内容で置き換えます。よろしいですか？'))return;data=v;await save();alert('バックアップを復元しました。')}catch(err){alert('復元できませんでした。正しいバックアップファイルを選んでください。')}finally{e.target.value=''}};
+function go(tab){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+function aggregate(key){let map={};data.matches.forEach(m=>m.entries.forEach(e=>{let name=e[key]||'未登録';if(!map[name])map[name]={name,n:0,w:0,sum:0,places:[0,0,0,0]};let a=map[name];a.n++;a.sum+=e.rank;a.places[e.rank-1]++;if(e.rank===1)a.w++}));return Object.values(map).map(a=>({...a,rate:a.w/a.n,avg:a.sum/a.n})).sort((a,b)=>b.rate-a.rate||a.avg-b.avg)}
+function table(rows){if(!rows.length)return '<div class="empty">まだ対戦記録がありません</div>';return `<table><thead><tr><th>順位 / 名前</th><th class="num">対戦</th><th class="num">1位</th><th class="num">勝率</th><th class="num">平均順位</th></tr></thead><tbody>${rows.map((a,i)=>`<tr><td>${i+1}. ${esc(a.name)}</td><td class="num">${a.n}</td><td class="num">${a.w}</td><td class="num gold">${(a.rate*100).toFixed(1)}%</td><td class="num">${a.avg.toFixed(2)}</td></tr>`).join('')}</tbody></table>`}
+function render(){
+let n=data.matches.length, entries=data.matches.flatMap(m=>m.entries), wins=entries.filter(e=>e.rank===1).length;
+$('stats').innerHTML=[['総対戦数',n+' 回'],['参加記録',entries.length+' 人分'],['優勝記録',wins+' 回'],['登録対戦者',data.players.length+' 人']].map(x=>`<div class="stat"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join('');
+$('playerRank').innerHTML=table(aggregate('player'));$('commanderRank').innerHTML=table(aggregate('commander'));
+$('playerList').innerHTML=data.players.map((p,i)=>`<div class="player player-head"><b>${esc(p)}</b><button class="danger" onclick="removeName('players',${i})">削除</button></div>`).join('')||'<div class="empty">未登録</div>';
+$('commanderList').innerHTML=data.commanders.map((p,i)=>`<div class="player player-head"><b>${esc(p)}</b><button class="danger" onclick="removeName('commanders',${i})">削除</button></div>`).join('')||'<div class="empty">未登録</div>';
+$('historyList').innerHTML=data.matches.slice().reverse().map(m=>`<div class="player"><div class="player-head"><b>${esc(m.date)}</b><span class="pill">4人対戦</span></div><div class="scroll"><table><tr><th>順位</th><th>対戦者</th><th>統率者</th></tr>${m.entries.slice().sort((a,b)=>a.rank-b.rank).map(e=>`<tr><td>${e.rank}位</td><td>${esc(e.player)}</td><td>${esc(e.commander)}</td></tr>`).join('')}</table></div><div class="actions"><button onclick="editMatch('${m.id}')">編集</button><button class="danger" onclick="deleteMatch('${m.id}')">削除</button></div></div>`).join('')||'<div class="empty">まだ対戦履歴がありません</div>';
+}
+function options(arr,selected){return '<option value="">選択してください</option>'+arr.map(x=>`<option ${x===selected?'selected':''} value="${esc(x)}">${esc(x)}</option>`).join('')}
+function makeSlots(entries=[]){$('slots').innerHTML=[0,1,2,3].map(i=>{let e=entries[i]||{};return `<div class="player"><h3>${i+1}人目のプレイヤー</h3><div class="row"><div><label>対戦者名</label><input class="pname" list="playerOptions" placeholder="対戦者名" value="${esc(e.player||'')}"></div><div><label>統率者名</label><input class="cname" list="commanderOptions" placeholder="統率者名" value="${esc(e.commander||'')}"></div></div><label>順位</label><select class="rank"><option value="">順位を選択</option>${[1,2,3,4].map(r=>`<option value="${r}" ${e.rank===r?'selected':''}>${r}位</option>`).join('')}</select></div>`}).join('')+`<datalist id="playerOptions">${data.players.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="commanderOptions">${data.commanders.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
+function clearForm(){editId=null;$('matchDate').value=new Date().toISOString().slice(0,10);makeSlots();$('saveMatch').textContent='対戦結果を保存'}
+$('saveMatch').onclick=()=>{let ps=[...document.querySelectorAll('.pname')].map(x=>x.value.trim()),cs=[...document.querySelectorAll('.cname')].map(x=>x.value.trim()),rs=[...document.querySelectorAll('.rank')].map(x=>Number(x.value));if(ps.some((x,i)=>!x||!cs[i]||!rs[i]))return alert('4人全員の対戦者名・統率者名・順位を入力してください。');if(new Set(rs).size!==4)return alert('順位が重複しています。1位〜4位を1つずつ選んでください。');let m={id:editId||String(Date.now()),date:$('matchDate').value||new Date().toISOString().slice(0,10),entries:ps.map((player,i)=>({player,commander:cs[i],rank:rs[i]}))};if(editId){let idx=data.matches.findIndex(x=>x.id===editId);data.matches[idx]=m}else data.matches.push(m);m.entries.forEach(e=>{if(!data.players.includes(e.player))data.players.push(e.player);if(!data.commanders.includes(e.commander))data.commanders.push(e.commander)});save();clearForm();go('dashboard');alert('対戦結果を保存しました！')};
+$('clearForm').onclick=clearForm;
+$('addPlayer').onclick=()=>{let v=$('newPlayer').value.trim();if(!v)return;if(data.players.includes(v))return alert('登録済みです');data.players.push(v);$('newPlayer').value='';save()};
+$('addCommander').onclick=()=>{let v=$('newCommander').value.trim();if(!v)return;if(data.commanders.includes(v))return alert('登録済みです');data.commanders.push(v);$('newCommander').value='';save()};
+window.removeName=(key,i)=>{if(confirm('登録一覧から削除しますか？（過去の対戦記録は残ります）')){data[key].splice(i,1);save()}};
+window.deleteMatch=id=>{if(confirm('この対戦記録を削除しますか？')){data.matches=data.matches.filter(x=>x.id!==id);save()}};
+window.editMatch=id=>{let m=data.matches.find(x=>x.id===id);editId=id;$('matchDate').value=m.date;makeSlots(m.entries);$('saveMatch').textContent='変更を保存';go('record');};
+initStorage();
+</script></body></html>
